@@ -29,7 +29,7 @@ The CPU and CUDA comparator ports used in the [paper](https://arxiv.org/abs/2611
 
 ## Getting started
 
-Add this repository's `include/` directory to your compiler's include path. Use C++17 or later. The SIMD backend additionally requires Highway 1.4 or newer; the GPU backend requires a CUDA compiler and device with double-precision support. QUICK, LibintX, and other benchmark dependencies are not required for normal library use, so there is no need to initialize their submodules.
+Add this repository's `include/` directory to your compiler's include path. Use C++17 or later. The SIMD backend requires Highway 1.4 or newer and a [supported arithmetic fence](include/fast_boys/SIMD.md#numerical-contract-and-portability) for each enabled native-FMA target. The GPU backend requires a CUDA compiler and device with double-precision support. QUICK, LibintX, and other benchmark dependencies are not required for normal library use, so there is no need to initialize their submodules.
 
 Choose a model with `fast_boys::selected::Model<N>` and include its matching `fast_boys/models/data_0_N.h` payload where table storage is instantiated. Use static storage for host tables rather than placing a large table on the stack. Construct/upload a table once and reuse it across evaluations.
 

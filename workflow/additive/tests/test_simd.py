@@ -24,6 +24,7 @@ def test_simd(tmp_path,isa,flags,n,first,fast=False):
 #include "fast_boys/selected_simd.h"
 #include "fast_boys/cuda.cuh"
 #include "fast_boys/models/data_0_{n}.h"
+#include <cmath>
 #include <cstdio>
 #include <limits>
 #include <vector>
@@ -48,6 +49,12 @@ template<bool Software> int check() {{
  const double special[]={{0.,-0.,M::domain_end,std::nextafter(M::domain_end,0.),std::nextafter(M::domain_end,INFINITY),1e8,1e100,1e300,
    std::numeric_limits<double>::max()}};
  std::vector<double> samples(std::begin(special),std::end(special));
+ if constexpr ({n} == 24) {{
+   // Put three nonzero subnormal F_24 results and a main-domain lane
+   // in the first packet for both AVX2 and AVX-512, including [24,24].
+   constexpr double x=0x1p46;
+   samples.insert(samples.begin(),{{1.,std::nextafter(x,0.),x,std::nextafter(x,INFINITY)}});
+ }}
  // Test homogeneous packets on either side of the direct-x guard and
  // a mixed packet with a single exceptional lane.
  if constexpr ({n} > 0) {{
@@ -93,6 +100,11 @@ template<bool Software> int check() {{
   {''.join(f'hn::Store(f{i},fb::D(),out[{i}]);' for i in range(first,n+1))}
   for(unsigned lane=0;lane<hn::Lanes(fb::D());++lane) {{
    reference(xs[lane],ref);
+   if constexpr ({n} == 24) {{
+     if(batch==0 && lane>=1 && lane<=3 && std::fpclassify(ref[24])!=FP_SUBNORMAL) {{
+       std::fprintf(stderr,"expected subnormal F_24 at x=%a, got %a\\n",xs[lane],ref[24]); return 1;
+     }}
+   }}
    for(int i={first};i<={n};++i) if(O::bits(out[i][lane])!=O::bits(ref[i])) {{
     std::fprintf(stderr,"order %d x=%a got=%a expected=%a\\n",i,xs[lane],out[i][lane],ref[i]); return 1;
    }}
