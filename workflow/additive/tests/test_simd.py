@@ -13,7 +13,7 @@ INCLUDE=Path(os.environ.get('FABO_TEST_INCLUDE',ROOT/'include'))
 
 
 @pytest.mark.parametrize('isa,flags',[('avx2',['-march=haswell','-maes']),('avx512',['-march=icelake-server'])])
-@pytest.mark.parametrize('n,first',[(0,0),(4,0),(24,0),(24,7)])
+@pytest.mark.parametrize('n,first',[(0,0),(4,0),(24,0),(24,7),(24,24)])
 def test_simd(tmp_path,isa,flags,n,first,fast=False):
     if not (HWY/'hwy/highway.h').exists(): pytest.skip('set FABO_HIGHWAY_ROOT to Highway 1.4')
     if not shutil.which(CXX): pytest.skip('Clang required')
@@ -48,6 +48,16 @@ template<bool Software> int check() {{
  const double special[]={{0.,-0.,M::domain_end,std::nextafter(M::domain_end,0.),std::nextafter(M::domain_end,INFINITY),1e8,1e100,1e300,
    std::numeric_limits<double>::max()}};
  std::vector<double> samples(std::begin(special),std::end(special));
+ // Test homogeneous packets on either side of the direct-x guard and
+ // a mixed packet with a single exceptional lane.
+ if constexpr ({n} > 0) {{
+   const double limit=std::ldexp(1.,2*(1014/(2*{n}+1)+1));
+   for(double x:{{std::nextafter(limit,0.),limit,std::nextafter(limit,INFINITY)}})
+     samples.insert(samples.end(),2*cap,x);
+   samples.insert(samples.end(),cap,1.);
+   samples.push_back(std::numeric_limits<double>::max());
+   samples.insert(samples.end(),cap,std::nextafter(limit,0.));
+ }}
  for(unsigned i=0;i<1200;++i) samples.push_back(std::exp(i*0.013));
  // Exercise every paired-tail reference cell across normal/subnormal scales.
  constexpr auto tail_rows=M::tail_row_count;

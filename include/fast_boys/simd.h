@@ -62,8 +62,14 @@ public:
                   "outputs must be binary64 vectors");
     // Finite x >= -0 is a caller precondition; do not inspect lanes at runtime.
 #if HWY_NATIVE_FMA
-    Kernel<Model>::template run<First, Last, Software>(d, table_.data(), x,
-                                                       out...);
+    using Op = detail::Ops<D>;
+    if constexpr (Op::template HasNormalBound<Model>()) {
+      if (HWY_LIKELY(Op::template AllNormal<Last>(x)))
+        return Kernel<Model>::template run<First, Last, Software, true>(
+            d, table_.data(), x, out...);
+    }
+    Kernel<Model>::template run<First, Last, Software, false>(d, table_.data(),
+                                                              x, out...);
 #else
     detail::EvaluateLanes<First, Last>(table_, d, x, out...);
 #endif

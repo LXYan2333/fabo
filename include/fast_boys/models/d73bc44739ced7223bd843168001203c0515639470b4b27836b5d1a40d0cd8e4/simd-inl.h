@@ -20,7 +20,8 @@ struct Kernel<
             Model> {
   using M = fast_boys::models::
       m_d73bc44739ced7223bd843168001203c0515639470b4b27836b5d1a40d0cd8e4::Model;
-  template <int First, int Last, bool Software, class D, class... Outputs>
+  template <int First, int Last, bool Software, bool Normal, class D,
+            class... Outputs>
   static HWY_INLINE void run(D, const std::uint64_t *data, hn::VFromD<D> x,
                              Outputs &HWY_RESTRICT... out) {
     using Op = detail::Ops<D>;
@@ -31,8 +32,9 @@ struct Kernel<
     V h FAST_BOYS_INDETERMINATE;
     Op::template PrepareCombinedCoordinates<M>(x, row, h, k);
     constexpr auto max_row_offset = M::word_count - M::row_words;
-    const auto two_k = hn::Add(k, k);
-    auto scale_power = k;
+    const auto unit = Op::template ScaleUnit<Normal>(k);
+    [[maybe_unused]] const auto step = hn::Add(unit, unit);
+    auto scale_power = Op::template ScaleMultiple<2 * First + 1>(unit);
     V c0 FAST_BOYS_INDETERMINATE;
     V c1 FAST_BOYS_INDETERMINATE;
     V c2 FAST_BOYS_INDETERMINATE;
@@ -76,10 +78,8 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<0>(hi, w0)));
       Op::template At<0 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
     }
-    if constexpr (0 < Last)
-      scale_power = hn::Add(scale_power, two_k);
   }
 };
 } // namespace HWY_NAMESPACE

@@ -12,6 +12,7 @@
 #include "fast_boys/detail/binary64.h"
 #include "fast_boys/table.h"
 #include <cmath>
+#include <limits>
 #include <type_traits>
 
 HWY_BEFORE_NAMESPACE();
@@ -240,7 +241,37 @@ template <class D> struct Ops {
     }
   }
 
-  static HWY_INLINE V Scale(U bits, U scale) {
+  // At tail nodes 1 <= u <= 4, A_n(u) >= A_4(4) > 2^-7. With |h| <=
+  // 2^-9 and A_{j+1}/A_j <= 30.5, successive Taylor terms shrink by at
+  // least a factor of 16. Even their absolute sum (excluding the constant)
+  // is <= A_n/15, leaving the rounded, corrected value above 2^-8.
+  template <class M> static constexpr bool HasNormalBound() {
+    if (M::tail_retained_bits < 9 || M::highest_reference_order > 31)
+      return false;
+    for (int p : M::degrees)
+      if (p > 7)
+        return false;
+    return true;
+  }
+
+  template <int Last> static HWY_INLINE bool AllNormal(V x) {
+    constexpr int min_exponent = std::numeric_limits<double>::min_exponent - 1;
+    constexpr int tail_lower_exponent = -8;
+    constexpr int max_scale = tail_lower_exponent - min_exponent;
+    constexpr int max_k = max_scale / (2 * Last + 1);
+    if constexpr (max_k >= 511)
+      return true; // All finite binary64 inputs.
+    else {
+      // Main lanes have k = 0. In the tail k = floor(log2(x)/2).
+      constexpr int exponent = 2 * (max_k + 1);
+      const auto limit = Float(SU(std::uint64_t(1023 + exponent) << 52));
+      return hn::AllTrue(D(), hn::Lt(x, limit));
+    }
+  }
+
+  template <bool Normal = false> static HWY_INLINE V Scale(U bits, U scale) {
+    if constexpr (Normal)
+      return Float(hn::Sub(bits, scale));
     const auto result_biased_exponent = hn::ShiftRight<52>(bits);
     const auto normal = hn::Lt(scale, result_biased_exponent);
     if (HWY_LIKELY(hn::AllTrue(DU(), normal)))
@@ -249,6 +280,40 @@ template <class D> struct Ops {
     // Highway. The nonnegative scale fits int64_t; reinterpretation is exact
     // here.
     return hn::MulByPow2(Float(bits), hn::Neg(hn::BitCast(DI(), scale)));
+  }
+
+  template <bool Normal> static HWY_INLINE U ScaleUnit(U k) {
+    // Shift once only on the all-normal path: k fits, but (2n+1)k can
+    // overflow the 12 bits left after shifting. Subnormals also require
+    // significand rounding, not just an exponent subtraction.
+    if constexpr (Normal)
+      return hn::ShiftLeft<52>(k);
+    else
+      return k;
+  }
+
+  static HWY_INLINE U AdvanceScale(U power, U step) {
+    auto next = hn::Add(power, step);
+#if HWY_COMPILER_CLANG && HWY_ARCH_X86 && HWY_TARGET <= HWY_AVX2
+    // Keep Clang from replacing the running sum with a multiply per order.
+    __asm__("" : "+v"(next.raw));
+#endif
+    return next;
+  }
+
+  // Skip directly to a nonzero first order with a short addition chain.
+  template <int Factor> static HWY_INLINE U ScaleMultiple(U unit) {
+    static_assert(Factor > 0);
+    if constexpr (Factor == 1) {
+      return unit;
+    } else {
+      const auto half = ScaleMultiple<Factor / 2>(unit);
+      const auto twice = hn::Add(half, half);
+      if constexpr (Factor % 2 == 0)
+        return twice;
+      else
+        return AdvanceScale(twice, unit);
+    }
   }
 
 #if defined(_MSC_VER) && !defined(__clang__)

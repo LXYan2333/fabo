@@ -20,7 +20,8 @@ struct Kernel<
             Model> {
   using M = fast_boys::models::
       m_d919ba75a85ebeeeb27fa9b34788a0f109e7493f6457684aa361b5b19ad50068::Model;
-  template <int First, int Last, bool Software, class D, class... Outputs>
+  template <int First, int Last, bool Software, bool Normal, class D,
+            class... Outputs>
   static HWY_INLINE void run(D, const std::uint64_t *data, hn::VFromD<D> x,
                              Outputs &HWY_RESTRICT... out) {
     using Op = detail::Ops<D>;
@@ -31,8 +32,9 @@ struct Kernel<
     V h FAST_BOYS_INDETERMINATE;
     Op::template PrepareCombinedCoordinates<M>(x, row, h, k);
     constexpr auto max_row_offset = M::word_count - M::row_words;
-    const auto two_k = hn::Add(k, k);
-    auto scale_power = k;
+    const auto unit = Op::template ScaleUnit<Normal>(k);
+    [[maybe_unused]] const auto step = hn::Add(unit, unit);
+    auto scale_power = Op::template ScaleMultiple<2 * First + 1>(unit);
     V c0 FAST_BOYS_INDETERMINATE;
     V c1 FAST_BOYS_INDETERMINATE;
     V c2 FAST_BOYS_INDETERMINATE;
@@ -101,10 +103,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<0>(hi, w0)));
       Op::template At<0 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (0 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (0 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 1 && 1 <= Last) {
       if constexpr (1 > M::high_before(First, 1))
         c1 = Op::Float(
@@ -144,10 +146,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<1>(hi, w0)));
       Op::template At<1 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (1 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (1 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 2 && 2 <= Last) {
       if constexpr (2 > M::high_before(First, 2))
         c2 = Op::Float(
@@ -187,10 +189,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<2>(hi, w0)));
       Op::template At<2 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (2 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (2 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 3 && 3 <= Last) {
       if constexpr (3 > M::high_before(First, 3))
         c3 = Op::Float(
@@ -230,10 +232,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<3>(hi, w0)));
       Op::template At<3 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (3 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (3 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 4 && 4 <= Last) {
       if constexpr (4 > M::high_before(First, 4))
         c4 = Op::Float(
@@ -273,10 +275,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<4>(hi, w0)));
       Op::template At<4 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (4 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (4 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 5 && 5 <= Last) {
       if constexpr (5 > M::high_before(First, 5))
         c5 = Op::Float(
@@ -316,10 +318,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<5>(hi, w0)));
       Op::template At<5 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (5 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (5 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 6 && 6 <= Last) {
       if constexpr (6 > M::high_before(First, 6))
         c6 = Op::Float(
@@ -359,10 +361,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<6>(hi, w0)));
       Op::template At<6 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (6 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (6 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 7 && 7 <= Last) {
       if constexpr (7 > M::high_before(First, 7))
         c7 = Op::Float(
@@ -408,10 +410,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<7>(hi, w0)));
       Op::template At<7 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (7 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (7 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 8 && 8 <= Last) {
       if constexpr (8 > M::high_before(First, 8))
         c8 = Op::Float(
@@ -457,10 +459,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<0>(hi, w1)));
       Op::template At<8 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (8 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (8 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 9 && 9 <= Last) {
       if constexpr (9 > M::high_before(First, 9))
         c9 = Op::Float(
@@ -506,10 +508,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<1>(hi, w1)));
       Op::template At<9 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (9 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (9 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 10 && 10 <= Last) {
       if constexpr (10 > M::high_before(First, 10))
         c10 = Op::Float(
@@ -555,10 +557,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<2>(hi, w1)));
       Op::template At<10 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (10 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (10 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 11 && 11 <= Last) {
       if constexpr (11 > M::high_before(First, 11))
         c11 = Op::Float(
@@ -604,10 +606,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<3>(hi, w1)));
       Op::template At<11 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (11 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (11 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 12 && 12 <= Last) {
       if constexpr (12 > M::high_before(First, 12))
         c12 = Op::Float(
@@ -653,10 +655,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<4>(hi, w1)));
       Op::template At<12 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (12 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (12 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 13 && 13 <= Last) {
       if constexpr (13 > M::high_before(First, 13))
         c13 = Op::Float(
@@ -702,10 +704,10 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<5>(hi, w1)));
       Op::template At<13 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
+      if constexpr (13 < Last)
+        scale_power = Op::AdvanceScale(scale_power, step);
     }
-    if constexpr (13 < Last)
-      scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 14 && 14 <= Last) {
       if constexpr (14 > M::high_before(First, 14))
         c14 = Op::Float(
@@ -751,10 +753,8 @@ struct Kernel<
           Op::Float(hn::Add(hi, Op::SU(1))),
           Op::FmaSub(h, q, Op::template CorrectionFromWord<6>(hi, w1)));
       Op::template At<14 - First>(out...) =
-          Op::Scale(Op::Bits(value), scale_power);
+          Op::template Scale<Normal>(Op::Bits(value), scale_power);
     }
-    if constexpr (14 < Last)
-      scale_power = hn::Add(scale_power, two_k);
   }
 };
 } // namespace HWY_NAMESPACE

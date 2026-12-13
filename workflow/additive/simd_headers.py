@@ -7,17 +7,6 @@ from pathlib import Path
 from .headers import coefficient_word, correction_word
 
 
-def scale_power_setup(first):
-    # Advance outside the output guards so nonzero-start subsets retain the
-    # absolute-order scale. All additions are exact unsigned integer arithmetic.
-    return [' const auto two_k=hn::Add(k,k);', ' auto scale_power=k;'] + [
-        ' scale_power=hn::Add(scale_power,two_k);' for _ in range(first)]
-
-
-def scale_power_next(n):
-    return f' if constexpr({n}<Last) scale_power=hn::Add(scale_power,two_k);'
-
-
 def wrap(ident,model,body):
     guard='FAST_BOYS_SIMD_'+ident.upper()+'_H_'
     return '\n'.join([
@@ -26,7 +15,7 @@ def wrap(ident,model,body):
         '#include "fast_boys/simd.h"',f'#include "fast_boys/models/{ident}/model.h"',
         '#if HWY_NATIVE_FMA','HWY_BEFORE_NAMESPACE();','namespace fast_boys { namespace simd { namespace HWY_NAMESPACE {',
         f'template<> struct Kernel<{model}> {{',f' using M={model};',
-        ' template<int First,int Last,bool Software,class D,class... Outputs>',
+        ' template<int First,int Last,bool Software,bool Normal,class D,class... Outputs>',
         ' static HWY_INLINE void run(D, const std::uint64_t* data,hn::VFromD<D> x,'+
         'Outputs& HWY_RESTRICT ...out) {',
         ' using Op=detail::Ops<D>; using V=hn::VFromD<D>;',
@@ -43,8 +32,10 @@ def main_kernel(entry):
 
     body=[' U row FAST_BOYS_INDETERMINATE;', ' U k FAST_BOYS_INDETERMINATE;',
               ' V h FAST_BOYS_INDETERMINATE;', ' Op::template PrepareCombinedCoordinates<M>(x,row,h,k);',
-              ' constexpr auto max_row_offset=M::word_count-M::row_words;']
-    body += scale_power_setup(first)
+              ' constexpr auto max_row_offset=M::word_count-M::row_words;',
+              ' const auto unit=Op::template ScaleUnit<Normal>(k);',
+              ' [[maybe_unused]] const auto step=hn::Add(unit,unit);',
+              ' auto scale_power=Op::template ScaleMultiple<2*First+1>(unit);']
     high=max(n+p for n,p in zip(range(first,last+1),degrees))
     body += [f' V c{n} FAST_BOYS_INDETERMINATE;' for n in range(first,high+1)]
     body += [f' V a{j} FAST_BOYS_INDETERMINATE;' for j in range(2,max(degrees)+1)]
@@ -64,9 +55,10 @@ def main_kernel(entry):
             body += [f' q=Op::Fma(a{j+1},q,c{n+j});']
         expr=f'Op::RoundedAdd(Op::Float(hn::Add(hi,Op::SU(1))),Op::FmaSub(h,q,Op::template CorrectionFromWord<{(n-first)%8}>(hi,w{slot})))'
         body += [f' const auto hi=Op::Bits(c{n});']
-        body += [f' const auto value={expr};',f' Op::template At<{n}-First>(out...)=Op::Scale(Op::Bits(value),scale_power);']
+        body += [f' const auto value={expr};',f' Op::template At<{n}-First>(out...)=Op::template Scale<Normal>(Op::Bits(value),scale_power);']
+        if n < last:
+            body += [f' if constexpr({n}<Last) scale_power=Op::AdvanceScale(scale_power,step);']
         body += [' }']
-        body += [scale_power_next(n)]
     return wrap(entry['id'],entry['cpp_model'],[' using U=typename Op::U;', *body])
 
 
