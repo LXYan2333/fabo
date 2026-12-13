@@ -3,9 +3,9 @@
   "numerical_manifest_sha256": "42fa07e2210f6f33094904425fd40a9c08081fc7777aedb53535906ced8bbcf1",
   "sources": {
     "workflow/additive/simd_headers.py": "1bb97f85707218ba77edd547b730d6db898048bfdb20c602d8f7dd1fb867982f",
-    "include/fast_boys/simd.h": "4b23fc2db9d546fe07a9fd07d800f9200999a417026a31c8afc0577c558b629a",
+    "include/fast_boys/simd.h": "5552ca40dd740c7b25c0eefa99d531b6eb8554abd3ef15d3f684965d5750dc8b",
     "include/fast_boys/simd_config.h": "e624d8be950763746190014934258b71197efdc06fd3c05d720eea7e960d7b6c",
-    "include/fast_boys/detail/simd/ops-inl.h": "1c733f3611325fa8c06571170e36f37dbed717ff0f40350f2aad565445b27423",
+    "include/fast_boys/detail/simd/ops-inl.h": "1f8ee2a317fc3b1e47c147719cb9b0d8b64434a9dd15c774e16246e236c1fa35",
     "include/fast_boys/scalar.h": "184259c806e9c6bb0ea6caa6dd295b573e7291ca8fcabec8fe2d1fe1bbeb0841",
     "include/fast_boys/detail/binary64.h": "474ba4e05f86648c2938085828e8439f9f1d20206c0b7f2012557cb45794c415",
     "workflow/scripts/format_public_headers.py": "1a04ed54afe30f2045a1f6ebc10730fe1c9c1d1d8c5c5d566be211fec161fb61",

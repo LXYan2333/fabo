@@ -29,7 +29,7 @@ def test_nonmonotonic_nonzero_start(tmp_path, compiler,flags,target):
                 qualification=[{'status':'qualified','scope':'fixture only'}]*4)
     record['storage']=storage(grid,2,record['degrees'])
     record['payload_sha256']=hashlib.sha256(b''.join(payload_rows(record))).hexdigest()
-    record['tail']=tail.construct(2,5,record['degrees'],3,1.)
+    record['tail']=tail.construct(2,5,record['degrees'],9,1.)
     summary=dict(complete=True,identity='simd-fixture-not-production',
                  config={'error':{'metric':'ulp','limit':1},'budget_bytes':1048576},winners={'2-5':record})
     manifest=generate(summary,tmp_path)

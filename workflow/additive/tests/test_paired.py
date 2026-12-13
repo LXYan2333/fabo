@@ -41,13 +41,13 @@ def test_far_qualification_rejects_lower_anchor():
         tail.qualify(tail.construct(0,0,5,4,40.),dict(metric='ulp',limit=1))
 
 
-def paired_fixture(tmp_path):
+def paired_fixture(tmp_path, tail_bits=3):
     grid=Grid(3,domain_end=40.,offset_code=0)
     degrees=[5,2,1,3]
     r=dict(first=0,last=3,degrees=degrees,grid=grid.metadata(),status='qualified',minimum_order_prebiased=True,
            qualification=[dict(status='qualified',scope='fixture only')]*4)
     r['storage']=storage(grid,0,degrees)
-    r['tail']=tail.construct(0,3,degrees,3,40.)
+    r['tail']=tail.construct(0,3,degrees,tail_bits,40.)
     r['tail_qualification']=[dict(status='qualified',scope='fixture only')]*4
     r['payload_sha256']=hashlib.sha256(b''.join(payload_rows(r))).hexdigest()
     summary=dict(complete=True,unresolved=0,identity='fixture-not-production',config=dict(error=dict(metric='ulp',limit=1),budget_bytes=1048576),winners={'0-3':r})
@@ -122,8 +122,12 @@ def test_combined_payload_preserved(tmp_path):
     assert not list((tmp_path/'include/fast_boys/models').glob('tail_data*'))
 
 
-@pytest.mark.parametrize('isa,flags',[('avx2',['-march=haswell','-maes']),('avx512',['-march=icelake-server'])])
-def test_paired_simd_conformance(tmp_path,isa,flags):
+@pytest.mark.parametrize('flags,tail_bits',[
+    (['-march=haswell','-maes'],9),
+    (['-march=icelake-server'],9),
+    (['-march=haswell','-maes'],8),
+])
+def test_paired_simd_conformance(tmp_path,flags,tail_bits):
     import shutil
     import subprocess
     from workflow.additive.tests.test_simd import HWY,CXX,ROOT
@@ -131,7 +135,7 @@ def test_paired_simd_conformance(tmp_path,isa,flags):
     if not (HWY/'hwy/highway.h').exists() or not shutil.which(CXX):
         pytest.skip('Highway or compiler unavailable')
     require_host_isa(flags,execute=True)
-    _,_,_,manifest=paired_fixture(tmp_path)
+    _,_,_,manifest=paired_fixture(tmp_path,tail_bits)
     main=manifest['models']['0-3']
     source=f'''#include "fast_boys/selected_simd.h"
 #include "fast_boys/cuda.cuh"
@@ -170,6 +174,10 @@ int main() {{ _mm_setcsr(_mm_getcsr() & ~0x8040U); return check<false>() || chec
              *flags,'-I'+str(tmp_path/'include'),'-I'+str(ROOT/'include'),'-I'+str(HWY),
              str(src),str(HWY/'hwy/abort.cc'),'-o',str(exe)]
     result=subprocess.run(command,capture_output=True,text=True)
+    if tail_bits < 9:
+        assert result.returncode != 0
+        assert 'Revisit the SIMD normal-result bound' in result.stderr
+        return
     assert result.returncode==0,result.stderr
     subprocess.run([str(exe)],check=True)
 

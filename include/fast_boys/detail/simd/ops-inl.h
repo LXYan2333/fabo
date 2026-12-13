@@ -64,45 +64,35 @@ template <class D> struct Ops {
   static HWY_INLINE auto Bits(V x) { return hn::BitCast(DU(), x); }
   static HWY_INLINE auto Float(U x) { return hn::BitCast(D(), x); }
 
+#if HWY_TARGET == HWY_SCALAR
+  static HWY_INLINE V ArithmeticFence(V x) {
+    return S(fast_boys::detail::ArithmeticFence(hn::GetLane(x)));
+  }
+#elif HWY_NATIVE_FMA
   // Numerical fence only: no dependencies between unrelated loads/arithmetic.
   static HWY_INLINE V ArithmeticFence(V x) {
-#if defined(__has_builtin)
-#if !HWY_HAVE_SCALABLE && !(HWY_TARGET & HWY_ALL_SVE) &&                       \
-    HWY_TARGET != HWY_RVV && HWY_TARGET != HWY_EMU128 &&                       \
-    HWY_TARGET != HWY_SCALAR
-#if __has_builtin(__builtin_assoc_barrier) &&                                  \
-    !(HWY_COMPILER_GCC_ACTUAL && HWY_TARGET_IS_NEON)
-    x.raw = __builtin_assoc_barrier(x.raw);
-    return x;
-#elif defined(__FAST_MATH__) && __has_builtin(__arithmetic_fence) &&           \
-    (HWY_ARCH_X86 || (HWY_ARCH_ARM_A64 && HWY_COMPILER_CLANG >= 1700))
-    x.raw = __arithmetic_fence(x.raw);
-    return x;
-#endif
-#endif
-#endif
-#if HWY_COMPILER_GCC && HWY_ARCH_X86 && HWY_TARGET != HWY_SCALAR &&            \
-    HWY_TARGET != HWY_EMU128
-    __asm__("" : "+x"(x.raw));
-    return x;
-#elif HWY_COMPILER_GCC && (HWY_TARGET & HWY_ALL_SVE)
+#if HWY_COMPILER_GCC && (HWY_TARGET & HWY_ALL_SVE)
     __asm__("" : "+w"(x));
-    return x;
 #elif HWY_COMPILER_GCC && HWY_TARGET == HWY_RVV
     __asm__("" : "+vr"(x));
-    return x;
+#elif HWY_HAS_BUILTIN(__builtin_assoc_barrier) && !HWY_HAVE_SCALABLE &&        \
+    !(HWY_TARGET & HWY_ALL_SVE) &&                                             \
+    !(HWY_COMPILER_GCC_ACTUAL && HWY_TARGET_IS_NEON)
+    x.raw = __builtin_assoc_barrier(x.raw);
+#elif defined(__FAST_MATH__) && HWY_HAS_BUILTIN(__arithmetic_fence) &&         \
+    (HWY_ARCH_X86 ||                                                           \
+     (HWY_TARGET_IS_NEON && HWY_ARCH_ARM_A64 && HWY_COMPILER_CLANG >= 1700))
+    x.raw = __arithmetic_fence(x.raw);
+#elif HWY_COMPILER_GCC && HWY_ARCH_X86
+    __asm__("" : "+x"(x.raw));
 #elif HWY_COMPILER_GCC && HWY_ARCH_ARM_A64 && HWY_TARGET_IS_NEON
     __asm__("" : "+w"(x.raw));
-    return x;
 #else
-    HWY_ALIGN_MAX double lanes[hn::MaxLanes(D())];
-    hn::Store(x, D(), lanes);
-    for (std::size_t i = 0; i < hn::Lanes(D()); ++i)
-      lanes[i] = fast_boys::detail::ArithmeticFence(lanes[i]);
-    return hn::Load(D(), lanes);
+#error "FABO: no SIMD ArithmeticFence for this compiler and Highway target"
 #endif
+    return x;
   }
-#if HWY_NATIVE_FMA
+
   static HWY_INLINE V Fma(V a, V b, V c) { return hn::MulAdd(a, b, c); }
 
   static HWY_INLINE V FmaSub(V a, V b, V c) { return hn::MulSub(a, b, c); }
@@ -245,7 +235,7 @@ template <class D> struct Ops {
   // 2^-9 and A_{j+1}/A_j <= 30.5, successive Taylor terms shrink by at
   // least a factor of 16. Even their absolute sum (excluding the constant)
   // is <= A_n/15, leaving the rounded, corrected value above 2^-8.
-  template <class M> static constexpr bool HasNormalBound() {
+  template <class M> static constexpr bool SatisfiesNormalBoundAssumptions() {
     if (M::tail_retained_bits < 9 || M::highest_reference_order > 31)
       return false;
     for (int p : M::degrees)
@@ -316,6 +306,8 @@ template <class D> struct Ops {
     }
   }
 
+  // Other targets use EvaluateLanes and never need a vector rounding fence.
+#if HWY_NATIVE_FMA || HWY_TARGET == HWY_SCALAR
 #if defined(_MSC_VER) && !defined(__clang__)
 #pragma float_control(precise, on, push)
 #pragma fp_contract(off)
@@ -376,6 +368,8 @@ template <class D> struct Ops {
     row = MultiplyConstant<M::row_words, M::row_count + M::tail_row_count - 1>(
         logical_row);
   }
+#endif
+
   static HWY_INLINE V Correction(U hi, U code) {
     return Float(hn::Add(
         hn::Sub(hn::And(hi, SU(0x7ff0000000000000ULL)), SU(53ULL << 52)),

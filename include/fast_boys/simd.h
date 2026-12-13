@@ -63,11 +63,13 @@ public:
     // Finite x >= -0 is a caller precondition; do not inspect lanes at runtime.
 #if HWY_NATIVE_FMA
     using Op = detail::Ops<D>;
-    if constexpr (Op::template HasNormalBound<Model>()) {
-      if (HWY_LIKELY(Op::template AllNormal<Last>(x)))
-        return Kernel<Model>::template run<First, Last, Software, true>(
-            d, table_.data(), x, out...);
-    }
+    static_assert(Op::template SatisfiesNormalBoundAssumptions<Model>(),
+                  "Revisit the SIMD normal-result bound for this model: "
+                  "expected at least 9 tail fraction bits, highest reference "
+                  "order at most 31 and Taylor degrees at most 7.");
+    if (HWY_LIKELY(Op::template AllNormal<Last>(x)))
+      return Kernel<Model>::template run<First, Last, Software, true>(
+          d, table_.data(), x, out...);
     Kernel<Model>::template run<First, Last, Software, false>(d, table_.data(),
                                                               x, out...);
 #else
