@@ -30,8 +30,7 @@ struct Kernel<
     U k FAST_BOYS_INDETERMINATE;
     V h FAST_BOYS_INDETERMINATE;
     Op::template PrepareCombinedCoordinates<M>(x, row, h, k);
-    static_assert(M::word_count - 1 <= INT64_MAX,
-                  "gather index exceeds signed range");
+    constexpr auto max_row_offset = M::word_count - M::row_words;
     const auto two_k = hn::Add(k, k);
     auto scale_power = k;
     V c0 FAST_BOYS_INDETERMINATE;
@@ -45,24 +44,23 @@ struct Kernel<
     U w0 FAST_BOYS_INDETERMINATE;
     if constexpr (First <= 0 && 0 <= Last) {
       if constexpr (0 > M::high_before(First, 0))
-        c0 = Op::Float(hn::Sub(Op::template Gather<Software, M::word_count - 1>(
-                                   data, hn::Add(row, Op::SU(1))),
-                               Op::SU(1)));
+        c0 = Op::Float(hn::Sub(
+            Op::template Gather<Software, max_row_offset>(data + 1, row),
+            Op::SU(1)));
       if constexpr (1 > M::high_before(First, 0))
-        c1 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(2))));
+        c1 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 2, row));
       if constexpr (2 > M::high_before(First, 0))
-        c2 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(3))));
+        c2 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 3, row));
       if constexpr (3 > M::high_before(First, 0))
-        c3 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(4))));
+        c3 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 4, row));
       if constexpr (4 > M::high_before(First, 0))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (First == 0 || 0 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 0))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 0))

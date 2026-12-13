@@ -35,9 +35,15 @@ def wrap(ident,model,body):
 
 def main_kernel(entry):
     r=entry['record']; first,last=r['first'],r['last']; degrees=r['degrees']
+
+    def gather(offset):
+        # Offset the base so every field uses the same vector of row starts.
+        base=f'data+{offset}' if offset else 'data'
+        return f'Op::template Gather<Software,max_row_offset>({base},row)'
+
     body=[' U row FAST_BOYS_INDETERMINATE;', ' U k FAST_BOYS_INDETERMINATE;',
               ' V h FAST_BOYS_INDETERMINATE;', ' Op::template PrepareCombinedCoordinates<M>(x,row,h,k);',
-              ' static_assert(M::word_count-1<=INT64_MAX,"gather index exceeds signed range");']
+              ' constexpr auto max_row_offset=M::word_count-M::row_words;']
     body += scale_power_setup(first)
     high=max(n+p for n,p in zip(range(first,last+1),degrees))
     body += [f' V c{n} FAST_BOYS_INDETERMINATE;' for n in range(first,high+1)]
@@ -47,11 +53,10 @@ def main_kernel(entry):
         p=degrees[n-first]; slot=(n-first)//8
         body += [f' if constexpr(First<={n} && {n}<=Last) {{']
         for j in range(n,n+p+1):
-            off=coefficient_word(r,j)
-            load=f'Op::template Gather<Software,M::word_count-1>(data,hn::Add(row,Op::SU({off})))'
+            load=gather(coefficient_word(r,j))
             if j==first: load=f'hn::Sub({load},Op::SU(1))'
             body += [f' if constexpr({j}>M::high_before(First,{n})) c{j}=Op::Float({load});']
-        body += [f' if constexpr(First=={n} || {n}=={first+8*slot}) w{slot}=Op::template Gather<Software,M::word_count-1>(data,hn::Add(row,Op::SU({correction_word(r,n)})));']
+        body += [f' if constexpr(First=={n} || {n}=={first+8*slot}) w{slot}={gather(correction_word(r,n))};']
         for j in range(2,p+1):
             body += [f' if constexpr({j}>M::degree_before(First,{n})) a{j}=Op::RoundedMul(h,Op::S({float(1/j).hex()}));']
         body += [f' V q=c{n+p};']

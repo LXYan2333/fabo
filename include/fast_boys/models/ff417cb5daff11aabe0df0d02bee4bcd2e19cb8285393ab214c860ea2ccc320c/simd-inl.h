@@ -30,8 +30,7 @@ struct Kernel<
     U k FAST_BOYS_INDETERMINATE;
     V h FAST_BOYS_INDETERMINATE;
     Op::template PrepareCombinedCoordinates<M>(x, row, h, k);
-    static_assert(M::word_count - 1 <= INT64_MAX,
-                  "gather index exceeds signed range");
+    constexpr auto max_row_offset = M::word_count - M::row_words;
     const auto two_k = hn::Add(k, k);
     auto scale_power = k;
     V c0 FAST_BOYS_INDETERMINATE;
@@ -78,27 +77,26 @@ struct Kernel<
     U w3 FAST_BOYS_INDETERMINATE;
     if constexpr (First <= 0 && 0 <= Last) {
       if constexpr (0 > M::high_before(First, 0))
-        c0 = Op::Float(hn::Sub(Op::template Gather<Software, M::word_count - 1>(
-                                   data, hn::Add(row, Op::SU(1))),
-                               Op::SU(1)));
+        c0 = Op::Float(hn::Sub(
+            Op::template Gather<Software, max_row_offset>(data + 1, row),
+            Op::SU(1)));
       if constexpr (1 > M::high_before(First, 0))
-        c1 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(2))));
+        c1 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 2, row));
       if constexpr (2 > M::high_before(First, 0))
-        c2 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(3))));
+        c2 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 3, row));
       if constexpr (3 > M::high_before(First, 0))
-        c3 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(4))));
+        c3 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 4, row));
       if constexpr (4 > M::high_before(First, 0))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (5 > M::high_before(First, 0))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (First == 0 || 0 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 0))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 0))
@@ -123,26 +121,25 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 1 && 1 <= Last) {
       if constexpr (1 > M::high_before(First, 1))
-        c1 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(2))));
+        c1 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 2, row));
       if constexpr (2 > M::high_before(First, 1))
-        c2 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(3))));
+        c2 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 3, row));
       if constexpr (3 > M::high_before(First, 1))
-        c3 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(4))));
+        c3 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 4, row));
       if constexpr (4 > M::high_before(First, 1))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (5 > M::high_before(First, 1))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (6 > M::high_before(First, 1))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (First == 1 || 1 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 1))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 1))
@@ -167,29 +164,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 2 && 2 <= Last) {
       if constexpr (2 > M::high_before(First, 2))
-        c2 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(3))));
+        c2 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 3, row));
       if constexpr (3 > M::high_before(First, 2))
-        c3 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(4))));
+        c3 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 4, row));
       if constexpr (4 > M::high_before(First, 2))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (5 > M::high_before(First, 2))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (6 > M::high_before(First, 2))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (7 > M::high_before(First, 2))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 2))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (First == 2 || 2 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 2))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 2))
@@ -217,29 +213,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 3 && 3 <= Last) {
       if constexpr (3 > M::high_before(First, 3))
-        c3 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(4))));
+        c3 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 4, row));
       if constexpr (4 > M::high_before(First, 3))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (5 > M::high_before(First, 3))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (6 > M::high_before(First, 3))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (7 > M::high_before(First, 3))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 3))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 3))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (First == 3 || 3 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 3))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 3))
@@ -267,29 +262,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 4 && 4 <= Last) {
       if constexpr (4 > M::high_before(First, 4))
-        c4 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(5))));
+        c4 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 5, row));
       if constexpr (5 > M::high_before(First, 4))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (6 > M::high_before(First, 4))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (7 > M::high_before(First, 4))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 4))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 4))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 4))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (First == 4 || 4 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 4))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 4))
@@ -317,29 +311,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 5 && 5 <= Last) {
       if constexpr (5 > M::high_before(First, 5))
-        c5 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(6))));
+        c5 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 6, row));
       if constexpr (6 > M::high_before(First, 5))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (7 > M::high_before(First, 5))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 5))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 5))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 5))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 5))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (First == 5 || 5 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 5))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 5))
@@ -367,29 +360,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 6 && 6 <= Last) {
       if constexpr (6 > M::high_before(First, 6))
-        c6 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(7))));
+        c6 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 7, row));
       if constexpr (7 > M::high_before(First, 6))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 6))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 6))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 6))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 6))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 6))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (First == 6 || 6 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 6))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 6))
@@ -417,29 +409,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 7 && 7 <= Last) {
       if constexpr (7 > M::high_before(First, 7))
-        c7 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(8))));
+        c7 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 8, row));
       if constexpr (8 > M::high_before(First, 7))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 7))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 7))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 7))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 7))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 7))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (First == 7 || 7 == 0)
-        w0 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(0)));
+        w0 = Op::template Gather<Software, max_row_offset>(data, row);
       if constexpr (2 > M::degree_before(First, 7))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 7))
@@ -467,29 +458,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 8 && 8 <= Last) {
       if constexpr (8 > M::high_before(First, 8))
-        c8 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(10))));
+        c8 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 10, row));
       if constexpr (9 > M::high_before(First, 8))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 8))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 8))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 8))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 8))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 8))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (First == 8 || 8 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 8))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 8))
@@ -517,29 +507,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 9 && 9 <= Last) {
       if constexpr (9 > M::high_before(First, 9))
-        c9 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(11))));
+        c9 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 11, row));
       if constexpr (10 > M::high_before(First, 9))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 9))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 9))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 9))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 9))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 9))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (First == 9 || 9 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 9))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 9))
@@ -567,29 +556,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 10 && 10 <= Last) {
       if constexpr (10 > M::high_before(First, 10))
-        c10 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(12))));
+        c10 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 12, row));
       if constexpr (11 > M::high_before(First, 10))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 10))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 10))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 10))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 10))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 10))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (First == 10 || 10 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 10))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 10))
@@ -617,29 +605,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 11 && 11 <= Last) {
       if constexpr (11 > M::high_before(First, 11))
-        c11 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(13))));
+        c11 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 13, row));
       if constexpr (12 > M::high_before(First, 11))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 11))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 11))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 11))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 11))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 11))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (First == 11 || 11 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 11))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 11))
@@ -667,29 +654,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 12 && 12 <= Last) {
       if constexpr (12 > M::high_before(First, 12))
-        c12 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(14))));
+        c12 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 14, row));
       if constexpr (13 > M::high_before(First, 12))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 12))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 12))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 12))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 12))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 12))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (First == 12 || 12 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 12))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 12))
@@ -717,29 +703,28 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 13 && 13 <= Last) {
       if constexpr (13 > M::high_before(First, 13))
-        c13 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(15))));
+        c13 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 15, row));
       if constexpr (14 > M::high_before(First, 13))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 13))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 13))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 13))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 13))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 13))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (First == 13 || 13 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 13))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 13))
@@ -767,32 +752,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 14 && 14 <= Last) {
       if constexpr (14 > M::high_before(First, 14))
-        c14 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(16))));
+        c14 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 16, row));
       if constexpr (15 > M::high_before(First, 14))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 14))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 14))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 14))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 14))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 14))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 14))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (First == 14 || 14 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 14))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 14))
@@ -823,32 +807,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 15 && 15 <= Last) {
       if constexpr (15 > M::high_before(First, 15))
-        c15 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(17))));
+        c15 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 17, row));
       if constexpr (16 > M::high_before(First, 15))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 15))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 15))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 15))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 15))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 15))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 15))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (First == 15 || 15 == 8)
-        w1 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(9)));
+        w1 = Op::template Gather<Software, max_row_offset>(data + 9, row);
       if constexpr (2 > M::degree_before(First, 15))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 15))
@@ -879,32 +862,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 16 && 16 <= Last) {
       if constexpr (16 > M::high_before(First, 16))
-        c16 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(19))));
+        c16 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 19, row));
       if constexpr (17 > M::high_before(First, 16))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 16))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 16))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 16))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 16))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 16))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 16))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (First == 16 || 16 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 16))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 16))
@@ -935,32 +917,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 17 && 17 <= Last) {
       if constexpr (17 > M::high_before(First, 17))
-        c17 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(20))));
+        c17 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 20, row));
       if constexpr (18 > M::high_before(First, 17))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 17))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 17))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 17))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 17))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 17))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 17))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (First == 17 || 17 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 17))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 17))
@@ -991,32 +972,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 18 && 18 <= Last) {
       if constexpr (18 > M::high_before(First, 18))
-        c18 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(21))));
+        c18 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 21, row));
       if constexpr (19 > M::high_before(First, 18))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 18))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 18))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 18))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 18))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 18))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 18))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (First == 18 || 18 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 18))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 18))
@@ -1047,32 +1027,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 19 && 19 <= Last) {
       if constexpr (19 > M::high_before(First, 19))
-        c19 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(22))));
+        c19 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 22, row));
       if constexpr (20 > M::high_before(First, 19))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 19))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 19))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 19))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 19))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 19))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 19))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (First == 19 || 19 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 19))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 19))
@@ -1103,32 +1082,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 20 && 20 <= Last) {
       if constexpr (20 > M::high_before(First, 20))
-        c20 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(23))));
+        c20 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 23, row));
       if constexpr (21 > M::high_before(First, 20))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 20))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 20))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 20))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 20))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 20))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (27 > M::high_before(First, 20))
-        c27 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(31))));
+        c27 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 31, row));
       if constexpr (First == 20 || 20 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 20))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 20))
@@ -1159,32 +1137,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 21 && 21 <= Last) {
       if constexpr (21 > M::high_before(First, 21))
-        c21 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(24))));
+        c21 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 24, row));
       if constexpr (22 > M::high_before(First, 21))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 21))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 21))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 21))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 21))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (27 > M::high_before(First, 21))
-        c27 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(31))));
+        c27 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 31, row));
       if constexpr (28 > M::high_before(First, 21))
-        c28 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(32))));
+        c28 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 32, row));
       if constexpr (First == 21 || 21 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 21))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 21))
@@ -1215,32 +1192,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 22 && 22 <= Last) {
       if constexpr (22 > M::high_before(First, 22))
-        c22 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(25))));
+        c22 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 25, row));
       if constexpr (23 > M::high_before(First, 22))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 22))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 22))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 22))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (27 > M::high_before(First, 22))
-        c27 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(31))));
+        c27 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 31, row));
       if constexpr (28 > M::high_before(First, 22))
-        c28 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(32))));
+        c28 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 32, row));
       if constexpr (29 > M::high_before(First, 22))
-        c29 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(33))));
+        c29 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 33, row));
       if constexpr (First == 22 || 22 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 22))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 22))
@@ -1271,32 +1247,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 23 && 23 <= Last) {
       if constexpr (23 > M::high_before(First, 23))
-        c23 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(26))));
+        c23 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 26, row));
       if constexpr (24 > M::high_before(First, 23))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 23))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 23))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (27 > M::high_before(First, 23))
-        c27 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(31))));
+        c27 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 31, row));
       if constexpr (28 > M::high_before(First, 23))
-        c28 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(32))));
+        c28 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 32, row));
       if constexpr (29 > M::high_before(First, 23))
-        c29 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(33))));
+        c29 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 33, row));
       if constexpr (30 > M::high_before(First, 23))
-        c30 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(34))));
+        c30 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 34, row));
       if constexpr (First == 23 || 23 == 16)
-        w2 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(18)));
+        w2 = Op::template Gather<Software, max_row_offset>(data + 18, row);
       if constexpr (2 > M::degree_before(First, 23))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 23))
@@ -1327,32 +1302,31 @@ struct Kernel<
       scale_power = hn::Add(scale_power, two_k);
     if constexpr (First <= 24 && 24 <= Last) {
       if constexpr (24 > M::high_before(First, 24))
-        c24 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(28))));
+        c24 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 28, row));
       if constexpr (25 > M::high_before(First, 24))
-        c25 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(29))));
+        c25 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 29, row));
       if constexpr (26 > M::high_before(First, 24))
-        c26 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(30))));
+        c26 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 30, row));
       if constexpr (27 > M::high_before(First, 24))
-        c27 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(31))));
+        c27 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 31, row));
       if constexpr (28 > M::high_before(First, 24))
-        c28 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(32))));
+        c28 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 32, row));
       if constexpr (29 > M::high_before(First, 24))
-        c29 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(33))));
+        c29 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 33, row));
       if constexpr (30 > M::high_before(First, 24))
-        c30 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(34))));
+        c30 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 34, row));
       if constexpr (31 > M::high_before(First, 24))
-        c31 = Op::Float(Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(35))));
+        c31 = Op::Float(
+            Op::template Gather<Software, max_row_offset>(data + 35, row));
       if constexpr (First == 24 || 24 == 24)
-        w3 = Op::template Gather<Software, M::word_count - 1>(
-            data, hn::Add(row, Op::SU(27)));
+        w3 = Op::template Gather<Software, max_row_offset>(data + 27, row);
       if constexpr (2 > M::degree_before(First, 24))
         a2 = Op::RoundedMul(h, Op::S(0x1.0000000000000p-1));
       if constexpr (3 > M::degree_before(First, 24))
