@@ -12,7 +12,6 @@
 #include "fast_boys/detail/binary64.h"
 #include "fast_boys/table.h"
 #include <cmath>
-#include <limits>
 #include <type_traits>
 
 HWY_BEFORE_NAMESPACE();
@@ -231,24 +230,8 @@ template <class D> struct Ops {
     }
   }
 
-  // At tail nodes 1 <= u <= 4, A_n(u) >= A_4(4) > 2^-7. With |h| <=
-  // 2^-9 and A_{j+1}/A_j <= 30.5, successive Taylor terms shrink by at
-  // least a factor of 16. Even their absolute sum (excluding the constant)
-  // is <= A_n/15, leaving the rounded, corrected value above 2^-8.
-  template <class M> static constexpr bool SatisfiesNormalBoundAssumptions() {
-    if (M::tail_retained_bits < 9 || M::highest_reference_order > 31)
-      return false;
-    for (int p : M::degrees)
-      if (p > 7)
-        return false;
-    return true;
-  }
-
   template <int Last> static HWY_INLINE bool AllNormal(V x) {
-    constexpr int min_exponent = std::numeric_limits<double>::min_exponent - 1;
-    constexpr int tail_lower_exponent = -8;
-    constexpr int max_scale = tail_lower_exponent - min_exponent;
-    constexpr int max_k = max_scale / (2 * Last + 1);
+    constexpr int max_k = fast_boys::detail::kMaxNormalK<Last>;
     if constexpr (max_k >= 511)
       return true; // All finite binary64 inputs.
     else {

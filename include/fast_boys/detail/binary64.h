@@ -9,6 +9,26 @@ namespace fast_boys::detail {
 static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559 &&
                   std::numeric_limits<double>::digits == 53,
               "IEEE binary64 required");
+
+// At tail nodes 1 <= u <= 4, A_n(u) >= A_4(4) > 2^-7. With |h| <=
+// 2^-9 and A_{j+1}/A_j <= 30.5, successive Taylor terms shrink by at
+// least a factor of 16. Even their absolute sum (excluding the constant)
+// is <= A_n/15, leaving the rounded, corrected value above 2^-8.
+template <class M>
+FAST_BOYS_HD constexpr bool SatisfiesNormalBoundAssumptions() {
+  if (M::tail_retained_bits < 9 || M::highest_reference_order > 31)
+    return false;
+  for (int p : M::degrees)
+    if (p > 7)
+      return false;
+  return true;
+}
+
+// Scaling by 2^(-(2n+1)k) stays normal down to exponent -1022.
+template <int Last>
+inline constexpr int kMaxNormalK =
+    (-8 - (std::numeric_limits<double>::min_exponent - 1)) / (2 * Last + 1);
+
 #if !defined(__CUDA_ARCH__)
 // An optimization barrier cannot undo double rounding in an x87 register.
 static_assert(FLT_EVAL_METHOD == 0 || FLT_EVAL_METHOD == 1 ||

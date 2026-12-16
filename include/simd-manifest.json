@@ -3,11 +3,11 @@
   "numerical_manifest_sha256": "42fa07e2210f6f33094904425fd40a9c08081fc7777aedb53535906ced8bbcf1",
   "sources": {
     "workflow/additive/simd_headers.py": "1bb97f85707218ba77edd547b730d6db898048bfdb20c602d8f7dd1fb867982f",
-    "include/fast_boys/simd.h": "5552ca40dd740c7b25c0eefa99d531b6eb8554abd3ef15d3f684965d5750dc8b",
+    "include/fast_boys/simd.h": "89346b48eaf75254c75bad5700e0d74c6e45db31ac7726739e777b338541e5ea",
     "include/fast_boys/simd_config.h": "e624d8be950763746190014934258b71197efdc06fd3c05d720eea7e960d7b6c",
-    "include/fast_boys/detail/simd/ops-inl.h": "1f8ee2a317fc3b1e47c147719cb9b0d8b64434a9dd15c774e16246e236c1fa35",
-    "include/fast_boys/scalar.h": "184259c806e9c6bb0ea6caa6dd295b573e7291ca8fcabec8fe2d1fe1bbeb0841",
-    "include/fast_boys/detail/binary64.h": "474ba4e05f86648c2938085828e8439f9f1d20206c0b7f2012557cb45794c415",
+    "include/fast_boys/detail/simd/ops-inl.h": "23ae68052771347233a3394e5dfa7d070ea43506bbdbbf90b565922bc1df9140",
+    "include/fast_boys/scalar.h": "12b5e89bbc60a5c7c1467fab16b51e40b737095d49a9229b07a20cfa61d6ce7d",
+    "include/fast_boys/detail/binary64.h": "5f5a7599029c5687dfca1d0df20a58c2b2991b5496fd0fac5ccd73050cc5480d",
     "workflow/scripts/format_public_headers.py": "1a04ed54afe30f2045a1f6ebc10730fe1c9c1d1d8c5c5d566be211fec161fb61",
     ".clang-format": "673e355d906cde6400cee822557e8366472ea1841d3f14ad720e0fca08018b1d"
   },

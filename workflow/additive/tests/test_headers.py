@@ -381,6 +381,55 @@ int main(){{auto e=fast_boys::cuda::make_evaluator(table.view()); double out[{la
         assert list(map(int,compile_run(tmp_path,source,[path.parent]).split()))==expected,name
 
 
+@pytest.mark.parametrize('mode', ['--fmad=false', '--use_fast_math'])
+def test_cuda_normal_scaling(tmp_path, mode):
+    if os.environ.get('FABO_RUN_CUDA') != '1':
+        pytest.skip('set FABO_RUN_CUDA=1 on an allocated GPU to run device conformance')
+    source = r'''
+#include <cuda_runtime.h>
+#include "fast_boys/cuda.cuh"
+#include "fast_boys/cuda/upload.cuh"
+#include "fast_boys/models/data_0_24.h"
+#include "fast_boys/selected.h"
+using M = fast_boys::selected::Model<24>;
+using O = fast_boys::detail::Binary64;
+inline constexpr fast_boys::BoysTable<M> table{};
+static_assert(fast_boys::detail::SatisfiesNormalBoundAssumptions<M>());
+static_assert(fast_boys::detail::kMaxNormalK<24> == 20);
+static_assert(fast_boys::detail::kMaxNormalK<4> == 112);
+
+// Exercise both sides of each guard, plus subnormal and zero F24.
+struct Inputs { double x[12]; };
+__global__ void run(fast_boys::TableView<M> view, Inputs inputs, double *out) {
+  int i = threadIdx.x;
+  auto e = fast_boys::cuda::make_evaluator(view);
+  e.evaluate<22,24>(inputs.x[i], out + i, 12);
+  e.evaluate<0,4>(inputs.x[i], i % 5, out + 36 + i, 12);
+}
+int main() {
+  Inputs inputs{{-0., 1., 100., std::nextafter(0x1p42, 0.), 0x1p42,
+                 0x1p45, 0x1p46, 0x1p48, 0x1p224, std::nextafter(0x1p226, 0.),
+                 0x1p226, 0x1.fffffffffffffp1023}};
+  fast_boys::cuda::DeviceTable<M> device(table);
+  double *out, host[8*12];
+  if (cudaMalloc(&out, sizeof(host)) != cudaSuccess) return 1;
+  run<<<1,12>>>(device.view(), inputs, out);
+  if (cudaGetLastError() != cudaSuccess ||
+      cudaMemcpy(host, out, sizeof(host), cudaMemcpyDeviceToHost) != cudaSuccess) return 2;
+  cudaFree(out);
+  for (int i = 0; i < 12; ++i) {
+    auto high = fast_boys::scalar::evaluate<22,24>(table.view(), inputs.x[i]);
+    auto low = fast_boys::scalar::evaluate<0,4>(table.view(), inputs.x[i]);
+    for (int j = 0; j < 3; ++j)
+      if (O::bits(host[j*12+i]) != O::bits(high[j])) return 3;
+    for (int j = 0; j <= i % 5; ++j)
+      if (O::bits(host[(j+3)*12+i]) != O::bits(low[j])) return 4;
+  }
+}
+'''
+    compile_run(tmp_path, source, [], [mode, '--diag-error=20013'], cuda=True)
+
+
 def test_cuda_mixed_requests(fixture,tmp_path):
     if os.environ.get('FABO_RUN_CUDA')!='1':
         pytest.skip('set FABO_RUN_CUDA=1 on an allocated GPU to run device conformance')

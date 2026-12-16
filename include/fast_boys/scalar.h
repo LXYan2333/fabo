@@ -73,6 +73,18 @@ PrepareCoordinates(double x, std::size_t &logical_row, double &h, unsigned &k) {
   logical_row = key - key_origin;
 }
 
+#if defined(__CUDA_ARCH__)
+// The guard ensures (2n+1)k <= 1014. Shift k once to the exponent field
+// of the high word (bit 52 - 32), then let the model multiply by 2n+1.
+struct NormalScale : fast_boys::detail::Binary64 {
+  __device__ static FAST_BOYS_INLINE double scale(double v,
+                                                  unsigned high_delta) {
+    return __hiloint2double(unsigned(__double2hiint(v)) - high_delta,
+                            __double2loint(v));
+  }
+};
+#endif
+
 template <int First, int Limit, class Model>
 FAST_BOYS_HD FAST_BOYS_INLINE void
 EvaluateCombined(TableView<Model> table, double x, int last,
@@ -94,8 +106,18 @@ EvaluateCombined(TableView<Model> table, double x, int last,
   double h FAST_BOYS_INDETERMINATE;
   unsigned k FAST_BOYS_INDETERMINATE;
   detail::PrepareCoordinates<Model>(x, row, h, k);
-  Model::template evaluate<O, First, Limit>(
-      table.data() + row * Model::row_words, h, last, out, stride, k);
+  const auto *words = table.data() + row * Model::row_words;
+#if defined(__CUDA_ARCH__)
+  // One test per thread covers every requested order, including a runtime
+  // prefix. Main rows have k = 0. Otherwise retain per-output underflow
+  // handling when the bound is unavailable or the scale is too large.
+  if constexpr (fast_boys::detail::SatisfiesNormalBoundAssumptions<Model>()) {
+    if (FAST_BOYS_LIKELY(k <= fast_boys::detail::kMaxNormalK<Limit>))
+      return Model::template evaluate<NormalScale, First, Limit>(
+          words, h, last, out, stride, k << 20);
+  }
+#endif
+  Model::template evaluate<O, First, Limit>(words, h, last, out, stride, k);
 }
 
 } // namespace detail

@@ -63,7 +63,7 @@ public:
     // Finite x >= -0 is a caller precondition; do not inspect lanes at runtime.
 #if HWY_NATIVE_FMA
     using Op = detail::Ops<D>;
-    static_assert(Op::template SatisfiesNormalBoundAssumptions<Model>(),
+    static_assert(fast_boys::detail::SatisfiesNormalBoundAssumptions<Model>(),
                   "Revisit the SIMD normal-result bound for this model: "
                   "expected at least 9 tail fraction bits, highest reference "
                   "order at most 31 and Taylor degrees at most 7.");

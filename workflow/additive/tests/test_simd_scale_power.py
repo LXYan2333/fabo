@@ -47,7 +47,7 @@ namespace hn=hwy::HWY_NAMESPACE;
 namespace fb=fast_boys::simd::HWY_NAMESPACE;
 using Op=fb::detail::Ops<fb::D>;
 template<int Last> bool check() {
- static_assert(Op::SatisfiesNormalBoundAssumptions<fast_boys::selected::Model<Last>>());
+ static_assert(fast_boys::detail::SatisfiesNormalBoundAssumptions<fast_boys::selected::Model<Last>>());
  if constexpr (Last > 0) {
    const double limit=std::ldexp(1.,2*(1014/(2*Last+1)+1));
    if(!Op::AllNormal<Last>(Op::S(std::nextafter(limit,0.))) ||
