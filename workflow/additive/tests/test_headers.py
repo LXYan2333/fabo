@@ -381,6 +381,42 @@ int main(){{auto e=fast_boys::cuda::make_evaluator(table.view()); double out[{la
         assert list(map(int,compile_run(tmp_path,source,[path.parent]).split()))==expected,name
 
 
+def test_scalar_normal_scaling(tmp_path):
+    """Compare the shared guard with the original per-output scale checks."""
+    source = r'''
+#include "fast_boys/scalar.h"
+#include "fast_boys/models/data_0_24.h"
+#include "fast_boys/selected.h"
+using M = fast_boys::selected::Model<24>;
+using O = fast_boys::detail::Binary64;
+inline constexpr fast_boys::BoysTable<M> table{};
+
+template<int First, int Last> bool check(double x) {
+  std::size_t row;
+  double h;
+  unsigned k;
+  fast_boys::scalar::detail::PrepareCoordinates<M>(x, row, h, k);
+  double expected[Last-First+1];
+  M::evaluate<O,First,Last>(table.data()+row*M::row_words, h, Last, expected, 1, k);
+  auto actual = fast_boys::scalar::evaluate<First,Last>(table.view(), x);
+  for (int i=0; i<=Last-First; ++i)
+    if (O::bits(actual[i]) != O::bits(expected[i])) return false;
+  return true;
+}
+int main() {
+  // Both sides of every power of four include each subset's cutoff,
+  // the underflow transitions, and the largest finite input.
+  for (unsigned k=0; k<=511; ++k) {
+    const double start = std::ldexp(1., 2*k);
+    const double end = std::ldexp(0x1.fffffffffffffp1, 2*k);
+    for (double x : {start, end})
+      if (!check<0,0>(x) || !check<0,4>(x) || !check<22,24>(x)) return 1;
+  }
+}
+'''
+    compile_run(tmp_path, source, [])
+
+
 @pytest.mark.parametrize('mode', ['--fmad=false', '--use_fast_math'])
 def test_cuda_normal_scaling(tmp_path, mode):
     if os.environ.get('FABO_RUN_CUDA') != '1':
